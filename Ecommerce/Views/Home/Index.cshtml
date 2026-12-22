@@ -1,0 +1,129 @@
+﻿@model IEnumerable<Product>
+@{
+    ViewData["Title"] = "Home Page";
+    var minPriceVal = Context.Request.Query["MinPrice"].ToString();
+    var maxPriceVal = Context.Request.Query["MaxPrice"].ToString();
+    var selectedCategory = Context.Request.Query["CategoryId"].ToString();
+    var selectedBrand = Context.Request.Query["BrandId"].ToString();
+    var isHotChecked = Context.Request.Query["IsHot"].ToString().ToLower() == "true";
+}
+
+<form class="filter-container" asp-controller="Home" asp-action="Index" method="GET">
+    <div class="filter-row">
+        <input type="number" name="MinPrice" value="@minPriceVal" placeholder="Min Price" class="filter-input">
+        <input type="number" name="MaxPrice" value="@maxPriceVal" placeholder="Max Price" class="filter-input">
+
+        <select name="CategoryId" class="filter-select">
+            <option value="">Select Category</option>
+            @foreach (var item in ViewBag.Categories)
+            {
+                <option value="@item.Id" selected="@(selectedCategory == item.Id.ToString())">@item.Name</option>
+            }
+        </select>
+
+        <select name="BrandId" class="filter-select">
+            <option value="">Select Brand</option>
+            @foreach (var item in ViewBag.Brands)
+            {
+                <option value="@item.Id" selected="@(selectedBrand == item.Id.ToString())">@item.Name</option>
+            }
+        </select>
+
+        <label class="checkbox-label">
+            <input type="checkbox" name="IsHot" value="true" checked="@isHotChecked"> Hot
+        </label>
+    </div>
+
+    <div class="button-row">
+        <button type="submit" class="filter-btn">Filter</button>
+    </div>
+</form>
+
+<section class="products-section">
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <h4 class="text-muted">No products found matching your filter.</h4>
+        </div>
+    }
+    else
+    {
+        <div class="products-grid">
+            @foreach (var item in Model)
+            {
+                <div class="product-card">
+                    <span class="sale-badge">@item.Category?.Name</span>
+
+                    @if (item.Discount > 40)
+                    {
+                        <span class="discount-badge">-@item.Discount%</span>
+                    }
+
+                    <img src="~/Images/Product.Images/@item.MainImg" alt="@item.Name" class="product-img">
+
+                    <div class="product-body">
+                        <h5 class="product-title">@item.Name</h5>
+
+                        <div class="product-rating">
+                            @{
+                                int fullStars = (int)Math.Round((double)item.Rate);
+                            }
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= fullStars)
+                                {
+                                    <span>★</span>
+                                }
+                                else
+                                {
+                                    <span>☆</span>
+                                }
+                            }
+                        </div>
+
+                        <div class="product-price">
+                            @if (item.Discount > 0)
+                            {
+                                var finalPrice = item.Price - (item.Price * item.Discount / 100);
+                                <span class="text-muted text-decoration-line-through">$ @item.Price</span>
+                                <span>$ @finalPrice.ToString("0.00")</span>
+                            }
+                            else
+                            {
+                                <span>$ @item.Price</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="product-footer">
+                        <button type="button" class="add-to-cart-btn">Add to cart</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@{
+    int currentPage = int.TryParse(Context.Request.Query["page"], out int p) && p > 0 ? p : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+}
+
+<nav class="venom-pagination" aria-label="Page navigation">
+    <ul>
+        <li class="@(currentPage <= 1 ? "disabled" : "")">
+            <a href="/Home/Index?page=@(currentPage - 1)">&laquo;</a>
+        </li>
+
+        @for (int i = 1; i <= totalPages; i++)
+        {
+            <li class="@(i == currentPage ? "active" : "")">
+                <a href="/Home/Index?page=@i">@i</a>
+            </li>
+        }
+
+        <li class="@(currentPage >= totalPages ? "disabled" : "")">
+            <a href="/Home/Index?page=@(currentPage + 1)">&raquo;</a>
+        </li>
+    </ul>
+</nav>
